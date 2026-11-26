@@ -20,21 +20,36 @@ const ENTRY_LINE =
 
 const MAX_CHARS = 160;
 
-function main(): void {
-  // Count code points, not UTF-16 units, so the gate's 160-character
-  // limit is measured the same way the scorer measures it.
-  const length = [...ENTRY_LINE].length;
+/**
+ * Validate the forecast line against the competition's entry gates,
+ * checking each rule separately so a failure names the exact rule that
+ * was broken rather than a generic "invalid entry".
+ *
+ * Gates, in order:
+ *  1. single line — no embedded line breaks;
+ *  2. non-blank — must contain at least one non-whitespace character;
+ *  3. length — 1–160 characters, counted in Unicode code points (not
+ *     UTF-16 units) so the gate measures the line exactly the way the
+ *     scorer measures it.
+ */
+function validateEntry(line: string): void {
+  if (line.includes("\n") || line.includes("\r")) {
+    throw new Error("Forecast must be a single line.");
+  }
+  if (line.trim().length === 0) {
+    throw new Error("Forecast must not be only whitespace.");
+  }
+  // Spread into code points, not UTF-16 units.
+  const length = [...line].length;
   if (length < 1 || length > MAX_CHARS) {
     throw new Error(
       `Forecast must be 1-${MAX_CHARS} characters, got ${length}.`,
     );
   }
-  if (ENTRY_LINE.trim().length === 0) {
-    throw new Error("Forecast must not be only whitespace.");
-  }
-  if (ENTRY_LINE.includes("\n") || ENTRY_LINE.includes("\r")) {
-    throw new Error("Forecast must be a single line.");
-  }
+}
+
+function main(): void {
+  validateEntry(ENTRY_LINE);
 
   const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
   mkdirSync(outputDir, { recursive: true });
